@@ -1,0 +1,8 @@
+For the community backend at commit 4097eac.
+Keep cloudinary.js, .git and your environment settings. Back up local work before overwriting files.
+Extract this archive directly into your backend folder.
+Use Node 24.12.0 or a later Node 24 release.
+Run npm ci --include=dev and npm test. The invalid token warning is expected in tests.
+Run feed.sql on the Neon branch used by DATABASE_URL if you have not already applied the schema.
+On Render set FIREBASE_PROJECT_ID=tripsutra-3efaa and use the same Node 24 release.
+Review your Git changes before committing. Deploy the new commit to enable the feed endpoints.

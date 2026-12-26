@@ -42,6 +42,31 @@ module.exports = function feed(pool, auth) {
       next();
     }),
   );
+  // Match these paths before the numeric spot-ID middleware.
+  router.get('/me/:kind', route(async (req, res) => {
+    if (!req.viewer?.uid) return res.sendStatus(401);
+    const kind = req.params.kind;
+    if (kind !== 'likes' && kind !== 'comments') return res.sendStatus(404);
+    const offset = req.query.offset ?? '0';
+    if (typeof offset !== 'string' || !/^\d{1,9}$/.test(offset))
+      return res.sendStatus(400);
+    const likes = kind === 'likes';
+    const result = await pool.query(
+      `SELECT s.id::text AS spot_id, s.title, s.image_url, s.category,
+              s.description, s.latitude, s.longitude, a.created_at,
+              ${likes ? 'a.spot_id::text AS activity_id' : 'a.id::text AS activity_id, a.body'}
+       FROM ${likes ? 'tripsutra_likes' : 'tripsutra_comments'} a
+       JOIN spots s ON s.id = a.spot_id
+       WHERE a.uid = $1 AND s.status = 'approved'
+         AND (s.category IS DISTINCT FROM 'Event' OR s.event_date IS NULL OR s.event_time IS NULL
+           OR s.event_date + s.event_time::interval >= NOW() AT TIME ZONE 'Asia/Kolkata')
+       ORDER BY a.created_at DESC NULLS LAST, ${likes ? 'a.spot_id' : 'a.id'} DESC
+       LIMIT 31 OFFSET $2`,
+      [req.viewer.uid, Number(offset)],
+    );
+    res.json({ items: result.rows.slice(0, 30), more: result.rows.length > 30 });
+  }));
+
   router.use(
     '/:id',
     route(async (req, res, next) => {
