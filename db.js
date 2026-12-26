@@ -6,7 +6,7 @@ const pool = new Pool({
   },
 });
 
-pool.connect()
+pool.query('SELECT 1')
   .then(() => {
     console.log('✅ PostgreSQL Connected');
   })
